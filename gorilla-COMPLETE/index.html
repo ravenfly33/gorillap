@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Gorilla Position - WWE 2K25 Universe Mode AI Booker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div class="splash-screen" id="splashScreen">
+        <img src="assets/wwe2k-logo-splash.jpeg" alt="WWE 2K Logo" class="splash-logo">
+        <button class="start-show-btn" onclick="startShow()">START THE SHOW</button>
+    </div>
+
+    <!-- Video Intro -->
+    <div class="video-intro" id="videoIntro">
+        <video id="introVideo" src="assets/intro-video.mp4" muted></video>
+        <button class="skip-intro-btn" onclick="skipIntro()">Skip Intro</button>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="app-container" id="appContainer">
+        <!-- Header -->
+        <div class="header">
+            <img src="assets/wwe2k-logo-header.jpeg" alt="WWE 2K" class="header-logo">
+            <div class="header-content">
+                <h1>The Gorilla Position</h1>
+                <p>WWE 2K25/2K26 Universe Mode AI Booker</p>
+            </div>
+            <div class="header-actions">
+                <button class="export-btn" onclick="exportSheet()" title="Export current storyline as booking sheet">Export Sheet</button>
+                <button class="export-btn" onclick="advanceWeek()" title="Advance 1 week (decrements all PPVs)" style="background:transparent;color:var(--accent-blue);border-color:var(--accent-blue);">⏩ Advance Week</button>
+                <button class="play-intro-btn" onclick="playIntro()">Play Intro</button>
+                <button class="play-intro-btn" onclick="app.openSettings()">Settings</button>
+            </div>
+        </div>
+
+        <!-- Brand Tabs -->
+        <div class="brand-tabs" id="brandTabs">
+            <button class="brand-tab active" onclick="app.switchBrand('Raw')">Raw</button>
+            <button class="brand-tab" onclick="app.switchBrand('SmackDown')">SmackDown</button>
+            <button class="brand-tab" onclick="app.switchBrand('NXT')">NXT</button>
+            <button class="brand-tab" onclick="app.switchBrand('ECW')">ECW</button>
+        </div>
+
+        <!-- Main Container - Triple Column Layout -->
+        <div class="main-container">
+            <!-- Left Sidebar - Storylines -->
+            <div class="sidebar" id="sidebarPanel">
+                <div class="sidebar-header">
+                    <button class="new-chat-btn" onclick="app.createNewStoryline()">New Storyline</button>
+                    <button class="new-chat-btn" onclick="app.openTemplateWizard()">Templates</button>
+                    <!-- Brand filter buttons -->
+                    <div class="sidebar-brand-filter">
+                        <button class="filter-btn active" data-brand="All" onclick="app.filterStorylines('All')">All</button>
+                        <button class="filter-btn" data-brand="Raw" onclick="app.filterStorylines('Raw')">Raw</button>
+                        <button class="filter-btn" data-brand="SmackDown" onclick="app.filterStorylines('SmackDown')">SD</button>
+                        <button class="filter-btn" data-brand="NXT" onclick="app.filterStorylines('NXT')">NXT</button>
+                        <button class="filter-btn" data-brand="ECW" onclick="app.filterStorylines('ECW')">ECW</button>
+                    </div>
+                </div>
+                <div class="storylines-list" id="storylinesList"></div>
+            </div>
+
+            <!-- RESIZE HANDLE 1 (between sidebar and roster) -->
+            <div class="resize-handle" id="resizeHandle1"></div>
+
+            <!-- Middle Panel - Tabbed Container -->
+            <div class="middle-panel" id="middlePanel">
+                <!-- Tab Bar -->
+                <div class="tab-bar">
+                    <button class="tab-btn active" data-tab="roster" onclick="app.switchTab('roster')">Roster</button>
+                    <button class="tab-btn" data-tab="show" onclick="app.switchTab('show')">Show</button>
+                    <button class="tab-btn" data-tab="calendar" onclick="app.switchTab('calendar')">Calendar</button>
+                    <button class="tab-btn" data-tab="titles" onclick="app.switchTab('titles')">Titles</button>
+                    <button class="tab-btn" data-tab="factions" onclick="app.switchTab('factions')">Factions</button>
+                    <button class="tab-btn" data-tab="history" onclick="app.switchTab('history')">Match History</button>
+                    <button class="tab-btn" data-tab="stats" onclick="app.switchTab('stats')">Stats</button>
+                    <button class="tab-btn" data-tab="draft" onclick="app.switchTab('draft')">Draft</button>
+
+                </div>
+
+                <!-- TAB 1: ROSTER -->
+                <div class="tab-content active" id="rosterTab">
+                    <div class="roster-panel">
+                        <h3>
+                            Roster - <span id="rosterBrandName">RAW</span>
+                            <button class="roster-expand-btn" onclick="app.openRosterOverlay()" title="Fullscreen roster view">&#x2922;</button>
+                        </h3>
+                        <div class="roster-actions">
+                            <button class="roster-btn" onclick="app.openBulkImport()">Bulk Import</button>
+                            <button class="roster-btn" onclick="app.addSingleWrestler()">+ Add</button>
+                            <button class="roster-btn roster-btn-danger" onclick="app.clearRoster()">Clear</button>
+                        </div>
+                        <div class="roster-brand-filter-row" id="rosterBrandFilterRow">
+                            <button class="roster-brand-filter-btn active" data-brand="Raw" onclick="app.setRosterBrandFilter('Raw')">RAW</button>
+                            <button class="roster-brand-filter-btn" data-brand="SmackDown" onclick="app.setRosterBrandFilter('SmackDown')">SMACKDOWN</button>
+                            <button class="roster-brand-filter-btn" data-brand="NXT" onclick="app.setRosterBrandFilter('NXT')">NXT</button>
+                        </div>
+                        <div class="roster-search-row">
+                            <input type="text" class="roster-search" id="rosterSearch" placeholder="&#128269; Search wrestlers..." oninput="app.onRosterSearch(this.value)">
+                            <span class="roster-count" id="rosterCount"></span>
+                        </div>
+                        <div class="roster-table-container" id="rosterTableContainer">
+                            <div class="roster-empty">
+                                <p>No wrestlers added yet</p>
+                                <button class="roster-btn" onclick="app.openBulkImport()">Import Roster</button>
+                            </div>
+                        </div>
+
+                        <!-- PPV Calendar -->
+                        <div class="ppv-calendar">
+                            <div class="ppv-header">
+                                <span>PPV Calendar</span>
+                                <button class="ppv-add-btn" style="width:auto;padding:3px 8px;font-size:11px;" onclick="app.openPPVModal()">+ Add PPV</button>
+                            </div>
+                            <div class="ppv-list" id="ppvList"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: SHOW BUILDER -->
+                <div class="tab-content" id="showTab">
+                    <div class="show-header">
+                        <select class="show-selector" id="showSelector" onchange="app.loadShow()">
+                            <option value="">Select a show...</option>
+                        </select>
+                        <button class="show-btn show-btn-primary" onclick="app.createNewShow()">+ New Show</button>
+                    </div>
+                    <div id="showBuilderContent"></div>
+                </div>
+
+                <!-- TAB 3: CALENDAR -->
+                <div class="tab-content" id="calendarTab">
+                    <div class="calendar-controls">
+                        <button class="show-btn show-btn-primary" onclick="app.advanceWeek()">⏩ Advance Week</button>
+                        <button class="show-btn" onclick="app.previewNextWeek()">👁 Preview Next Week</button>
+                        <button class="show-btn" onclick="app.renderCalendar()">🔄 Refresh</button>
+                    </div>
+                    <div class="season-calendar-header" id="seasonCalendarHeader">
+                        <div class="season-calendar-title">SEASON WEEK 1</div>
+                        <div class="season-calendar-subtitle">Month 1 · Weekly TV · Upcoming PLE: Backlash</div>
+                    </div>
+                    <div class="calendar-grid" id="calendarGrid"></div>
+                </div>
+
+                <!-- TAB 4: TITLES -->
+                <div class="tab-content" id="titlesTab">
+                    <div class="show-header">
+                        <button class="show-btn show-btn-primary" onclick="app.createChampionship()">+ Add Championship</button>
+                    </div>
+                    <div class="titles-list" id="titlesList"></div>
+                </div>
+
+                <!-- TAB 5: FACTIONS -->
+                <div class="tab-content" id="factionsTab">
+                    <div class="show-header">
+                        <button class="show-btn show-btn-primary" onclick="app.createFaction()">+ Create Faction</button>
+                    </div>
+                    <div class="factions-list" id="factionsList"></div>
+                </div>
+            
+                <!-- TAB: MATCH HISTORY -->
+                <div class="tab-content" id="historyTab">
+                    <div class="history-header">
+                        <h3>Match History</h3>
+                        <div class="history-actions">
+                            <input type="text" placeholder="Search matches..." id="historySearch" 
+                                   oninput="app.searchMatchHistory(this.value)">
+                        </div>
+                    </div>
+                    <div id="historyTimeline"></div>
+                </div>
+
+                <!-- TAB: STATS DASHBOARD -->
+                <div class="tab-content" id="statsTab">
+                    <div id="statsDashboard"></div>
+                </div>
+
+                <!-- TAB: DRAFT -->
+                <div class="tab-content" id="draftTab">
+                    <div id="draftBoard"></div>
+                </div>
+
+            </div>
+
+            <!-- RESIZE HANDLE 2 (between roster and chat) -->
+            <div class="resize-handle" id="resizeHandle2"></div>
+
+            <!-- Right Panel - Chat -->
+            <div class="chat-container" id="chatPanel">
+                <div class="messages-container" id="messagesContainer">
+                    <div class="message assistant">
+                        <div class="message-header">
+                            <div class="message-avatar ai-avatar">AI</div>
+                            <div class="message-role">AI Booker</div>
+                        </div>
+                        <div class="message-content">
+                            Listen to me, pal! Welcome to The Gorilla Position. I'm your AI booker and I'm gonna make your WWE 2K25 Universe Mode the best show on the planet. Bro, just tell me who's on your roster and what kind of storylines you want, and I'll book you some HEAT! We got full 2K25 and 2K26 match types ready to go!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Match Result Quick-Log Strip -->
+                <div class="match-result-strip">
+                    <span class="result-label">Log Result:</span>
+                    <input type="text" class="result-input" id="resultWrestlerInput" placeholder="Winner name...">
+                    <button class="result-btn win" onclick="app.logMatchResult('win')">W</button>
+                    <button class="result-btn loss" onclick="app.logMatchResult('loss')">L</button>
+                    <button class="result-btn draw" onclick="app.logMatchResult('draw')">Draw</button>
+                    <span class="result-label" style="margin-left:4px;">vs</span>
+                    <input type="text" class="result-input" id="resultLoserInput" placeholder="Opponent name...">
+                    <input type="text" class="result-input" id="resultActionInput" placeholder="Action (e.g. Injury Attack)">
+                </div>
+
+                <!-- Input Area -->
+                <div class="input-area">
+                    <div id="apiKeySetup" class="api-key-setup">
+                        <div>Enter your Google Gemini API Key to get started:</div>
+                        <div class="api-key-wrapper">
+                            <input type="password" id="apiKeyInput" placeholder="Your Gemini API key here...">
+                            <button class="api-key-toggle" onclick="app.toggleApiKeyVisibility()">Show</button>
+                        </div>
+                        <div style="margin-top: 8px; font-size: 11px;">
+                            Get your free API key at: <a href="https://makersuite.google.com/app/apikey" target="_blank">makersuite.google.com/app/apikey</a>
+                        </div>
+                    </div>
+                    <div class="input-wrapper">
+                        <textarea id="userInput" placeholder="Tell me about your booking situation..."></textarea>
+                        <div class="tooltip-wrap">
+                            <button class="stipulation-btn" onclick="app.generateStipulation()" title="Generate Random Stipulation">
+                                Random Stip
+                            </button>
+                            <div class="tooltip">Generate a random match stipulation for the current brand based on its style (ECW=hardcore, NXT=technical, etc.)</div>
+                        </div>
+                        <button class="send-btn" id="sendBtn" onclick="app.sendMessage()">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Broadcast Bug -->
+        <img src="assets/wwe2k-logo-bug.avif" alt="WWE 2K" class="broadcast-bug">
+
+        <!-- FULLSCREEN SETTINGS OVERLAY -->
+        <div class="settings-overlay" id="settingsOverlay">
+            <div class="settings-overlay-inner">
+                <div class="settings-overlay-header">
+                    <div class="settings-overlay-title">SETTINGS & PREFERENCES</div>
+                    <button class="settings-overlay-close" onclick="app.closeSettings()">✕ Close</button>
+                </div>
+                <div class="settings-overlay-content">
+                    <div class="settings-container">
+                        
+                        <!-- THEME SETTINGS -->
+                        <div class="settings-section">
+                            <div class="settings-section-header">
+                                <h3>Theme & Appearance</h3>
+                            </div>
+                            <div class="settings-group">
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">App Theme</div>
+                                        <div class="setting-description">Choose your visual style</div>
+                                    </div>
+                                    <select class="setting-select" id="themeSelect" onchange="app.changeTheme(this.value)">
+                                        <option value="dark">Dark Mode (Default)</option>
+                                        <option value="raw">RAW Red</option>
+                                        <option value="smackdown">SmackDown Blue</option>
+                                        <option value="nxt">NXT Purple</option>
+                                        <option value="ecw">ECW Hardcore</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">Show Video Intro</div>
+                                        <div class="setting-description">Play intro video on startup</div>
+                                    </div>
+                                    <label class="setting-toggle">
+                                        <input type="checkbox" id="videoIntroToggle" checked onchange="app.toggleVideoIntro(this.checked)">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- APP BEHAVIOR -->
+                        <div class="settings-section">
+                            <div class="settings-section-header">
+                                <h3>App Behavior</h3>
+                            </div>
+                            <div class="settings-group">
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">Default Brand</div>
+                                        <div class="setting-description">Which brand loads on startup</div>
+                                    </div>
+                                    <select class="setting-select" id="defaultBrandSelect" onchange="app.setDefaultBrand(this.value)">
+                                        <option value="Raw">RAW</option>
+                                        <option value="SmackDown">SmackDown</option>
+                                        <option value="NXT">NXT</option>
+                                        <option value="ECW">ECW</option>
+                                    </select>
+                                </div>
+
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">Auto-Save</div>
+                                        <div class="setting-description">Automatically save changes</div>
+                                    </div>
+                                    <label class="setting-toggle">
+                                        <input type="checkbox" id="autoSaveToggle" checked onchange="app.toggleAutoSave(this.checked)">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DATA MANAGEMENT -->
+                        <div class="settings-section">
+                            <div class="settings-section-header">
+                                <h3>Data Management</h3>
+                            </div>
+                            <div class="settings-group">
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">Export All Data</div>
+                                        <div class="setting-description">Download complete backup</div>
+                                    </div>
+                                    <button class="setting-btn" onclick="app.exportAllData()">Export Everything</button>
+                                </div>
+
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">Import Data</div>
+                                        <div class="setting-description">Restore from backup file</div>
+                                    </div>
+                                    <button class="setting-btn" onclick="app.importAllData()">Import Backup</button>
+                                </div>
+
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">Storage Usage</div>
+                                        <div class="setting-description">Current data size</div>
+                                    </div>
+                                    <div id="storageUsage" style="color: var(--text-secondary); font-size: 13px;">Calculating...</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DANGER ZONE -->
+                        <div class="settings-section danger-section">
+                            <div class="settings-section-header">
+                                <h3>Danger Zone</h3>
+                            </div>
+                            <div class="settings-group">
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">Clear Current Brand Roster</div>
+                                        <div class="setting-description">Delete all wrestlers from current brand only</div>
+                                    </div>
+                                    <button class="setting-btn setting-btn-danger" onclick="app.clearCurrentBrandRoster()">Clear Roster</button>
+                                </div>
+
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">Clear All Shows</div>
+                                        <div class="setting-description">Delete all booked shows</div>
+                                    </div>
+                                    <button class="setting-btn setting-btn-danger" onclick="app.clearAllShows()">Clear Shows</button>
+                                </div>
+
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">Nuclear Reset</div>
+                                        <div class="setting-description">DELETE EVERYTHING - Cannot be undone</div>
+                                    </div>
+                                    <button class="setting-btn setting-btn-nuclear" onclick="app.nuclearReset()">RESET EVERYTHING</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- APP INFO -->
+                        <div class="settings-section">
+                            <div class="settings-section-header">
+                                <h3>About</h3>
+                            </div>
+                            <div class="settings-group">
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <div class="setting-label">Version</div>
+                                        <div class="setting-description">The Gorilla Position</div>
+                                    </div>
+                                    <span style="color: var(--text-secondary); font-size: 13px;">V2.5 ULTIMATE</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+        <!-- FULLSCREEN ROSTER OVERLAY -->
+        <div class="roster-overlay" id="rosterOverlay">
+            <div class="roster-overlay-inner">
+                <div class="roster-overlay-header">
+                    <div class="roster-overlay-title">ROSTER — <span id="overlayBrandName">RAW</span></div>
+                    <input type="text" class="roster-overlay-search" id="overlaySearch" placeholder="Search by name..." oninput="app.onOverlaySearch(this.value)">
+                    <div class="overlay-filter-pills">
+                        <button class="overlay-pill active" data-filter="All" onclick="app.setOverlayFilter('All', this)">All</button>
+                        <button class="overlay-pill" data-filter="Main Event" onclick="app.setOverlayFilter('Main Event', this)">Main Event</button>
+                        <button class="overlay-pill" data-filter="Midcard" onclick="app.setOverlayFilter('Midcard', this)">Midcard</button>
+                        <button class="overlay-pill" data-filter="Tag" onclick="app.setOverlayFilter('Tag', this)">Tag</button>
+                        <button class="overlay-pill" data-filter="Jobber" onclick="app.setOverlayFilter('Jobber', this)">Jobber</button>
+                        <button class="overlay-pill" data-filter="Face" onclick="app.setOverlayFilter('Face', this)">Face</button>
+                        <button class="overlay-pill" data-filter="Heel" onclick="app.setOverlayFilter('Heel', this)">Heel</button>
+                        <button class="overlay-pill" data-filter="Champion" onclick="app.setOverlayFilter('Champion', this)">Champions</button>
+                    </div>
+                    <button class="roster-overlay-close" onclick="app.closeRosterOverlay()">✕ Close</button>
+                </div>
+                <div class="roster-overlay-count" id="overlayCount"></div>
+                <div class="roster-overlay-table-wrap" id="overlayTableContainer"></div>
+            </div>
+
+
+        </div>
+    </div>
+
+    <div class="season-recap-overlay" id="seasonRecapOverlay">
+        <div class="season-recap-card">
+            <div class="season-recap-title">SEASON RECAP</div>
+            <div class="season-recap-subtitle">The top 3 Power Ranked superstars of the year.</div>
+            <div class="season-recap-list" id="seasonRecapList"></div>
+            <div class="season-recap-actions">
+                <button class="show-btn show-btn-primary" onclick="app.startNewEra()">START NEW ERA</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Import Modal -->
+    <div class="modal" id="bulkImportModal">
+        <div class="modal-content">
+            <h2>Bulk Import Roster</h2>
+            <p style="font-size: 12px; color: var(--text-tertiary); margin-bottom: 12px;">
+                Paste your roster (one wrestler per line). Formats supported:<br>
+                • Name only: "Roman Reigns"<br>
+                • With details: "Roman Reigns - Heel - Main Event - Universal Championship"<br>
+                • Tab or comma separated also work
+            </p>
+            <textarea class="bulk-import-textarea" id="bulkImportText" placeholder="Roman Reigns - Heel - Main Event - Universal Championship
+Seth Rollins - Face - Main Event
+Cody Rhodes - Face - Midcard"></textarea>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-secondary" onclick="app.closeBulkImport()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="app.processBulkImport()">Import</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PPV Add Modal -->
+    <div class="modal" id="ppvModal">
+        <div class="modal-content ppv-modal-content">
+            <h2>Add PPV Event</h2>
+            <input type="text" class="modal-input" id="ppvNameInput" placeholder="Event name (e.g. Royal Rumble)">
+            <input type="number" class="modal-input" id="ppvWeeksInput" placeholder="Weeks away (e.g. 4)" min="1" max="52">
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-secondary" onclick="app.closePPVModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="app.addPPV()">Add Event</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="templateWizardModal">
+        <div class="modal-content">
+            <h2>Storyline Templates</h2>
+            <p style="font-size:12px;color:var(--text-tertiary);margin-bottom:12px;">Pick a template and select the required superstars/factions. The app will create an active storyline with milestones.</p>
+            <select class="modal-input" id="templateSelect" onchange="app.onTemplateWizardTemplateChange(this.value)"></select>
+            <div id="templateWizardFields" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-secondary" onclick="app.closeTemplateWizard()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="app.confirmTemplateWizard()">Activate</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="weekPreviewModal">
+        <div class="modal-content">
+            <h2>Next Week Preview</h2>
+            <p style="font-size:12px;color:var(--text-tertiary);margin-bottom:12px;">This is a preview only. Nothing is saved until you confirm.</p>
+            <div id="weekPreviewContent" style="max-height:50vh;overflow:auto;"></div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-secondary" onclick="app.closeWeekPreview()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="app.confirmWeekPreviewAdvance()">Confirm Advance</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification-panel" id="notificationPanel">
+        <div class="notification-header">
+            <h3>Universe Updates</h3>
+            <button onclick="app.dismissAllNotifications()">Dismiss All</button>
+        </div>
+        <div class="notification-list" id="notificationList"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/dexie@4.0.8/dist/dexie.min.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/match-history.js"></script>
+    <script src="js/injury-system.js"></script>
+    <script src="js/faction-system.js"></script>
+    <script src="js/match-types.js"></script>
+    <script src="js/championship-system.js"></script>
+    <script src="js/stats-dashboard.js"></script>
+    <script src="js/tag-team-rivalry.js"></script>
+    <script src="js/draft-system.js"></script>
+    <script src="js/roster.js"></script>
+    <script src="js/calendar.js"></script>
+    <script src="js/booker.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/roster.js"></script>
+    <script src="js/calendar.js"></script>
+    <script src="js/booker.js"></script>
+    <script>
+        const app = {
+            currentBrand: 'Raw',
+            apiKey: '',
+            currentStoryline: null,
+            activeFilter: 'All',
+            rosterSearch: '',
+            rosterSortField: 'name',
+            rosterSortDir: 1,
+            overlaySearch: '',
+            overlayFilter: 'All',
+            activeTab: 'roster',
+            currentShow: null,
+            currentSeasonWeek: 1,
+            calendar: [],
+            shows: [],
+            championships: [],
+            factions: [],
+            storylines: [],
+            db: null,
+            dataCache: {
+                brands: ['Raw', 'SmackDown', 'NXT', 'ECW'],
+                settings: {},
+                superstars: {},
+                storylines: [],
+                history: {
+                    ppvCalendar: [],
+                    shows: [],
+                    championships: [],
+                    factions: []
+                }
+            },
+
+            clamp(value, min, max) {
+                return Math.max(min, Math.min(max, value));
+            },
+
+
+            calculateIntensity(heat, matchCount) {
+                if (heat === 'Critical') return 5;
+                if (heat === 'High') return matchCount >= 4 ? 4 : 3;
+                if (heat === 'Medium') return matchCount >= 2 ? 3 : 2;
+                return matchCount >= 1 ? 2 : 1;
+            },
+
+            getSuggestedAction(intensity, matchCount) {
+                const actions = {
+                    1: ["Backstage Confrontation","Interview Interruption","Social Media Callout","Staredown After Match","Commentary Mention"],
+                    2: ["In-Ring Promo Battle","Tag Team Match (w/ Partners)","Manager Interference","Backstage Brawl","Contract Signing (Early)"],
+                    3: ["Contract Signing","Steel Cage Match Announcement","Personal Attack Angle","Title Challenge","Ambush During Entrance"],
+                    4: ["Ambush/Beatdown Segment","Family/Career Attack Promo","WarGames Team Formation","Ladder Match Announcement","Tables Match Buildup"],
+                    5: ["Hell in a Cell Contract Signing","I Quit Match Announcement","Career vs Career Stipulation","Loser Leaves Town Match","Retirement Match Buildup"]
+                };
+                const actionList = actions[intensity] || actions[1];
+                return actionList[matchCount % actionList.length];
+            },
+
+            deepClone(data) {
+                return JSON.parse(JSON.stringify(data));
+            },
+
+            getDefaultBrands() {
+                return ['Raw', 'SmackDown', 'NXT', 'ECW'];
+            },
+
+            async init() {
+                if (typeof window.applyDbMixin === 'function') window.applyDbMixin(this);
+                if (typeof window.applyRosterMixin === 'function') window.applyRosterMixin(this);
+                if (typeof window.applyCalendarMixin === 'function') window.applyCalendarMixin(this);
+                if (typeof window.applyBookerMixin === 'function') window.applyBookerMixin(this);
+                await this.initializeStorage();
+                this.calendar = this.createSeasonCalendar();
+                this.currentSeasonWeek = this.clamp(Number(this.getSetting('season_current_week', 1)) || 1, 1, 52);
+                this.checkApiKey();
+                this.setupEventListeners();
+                this.setupResizePanels();
+                this.loadBrands();
+                this.syncRosterBrandFilterButtons();
+                this.loadStorylines();
+                this.renderStorylinesList();
+                this.loadRoster(this.currentBrand);
+                this.renderPPVCalendar();
+                this.renderShowSelector();
+                this.updateSeasonHeader();
+                this.renderCalendar();
+                this.renderTitles();
+                this.renderFactions();
+                this.calculateStorageUsage();
+                if (typeof this.generateNotifications === 'function') this.generateNotifications();
+            },
+
+            // === TAB SYSTEM ===
+            switchTab(tab) {
+                this.activeTab = tab;
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.tab === tab);
+                });
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.toggle('active', content.id === tab + 'Tab');
+                });
+                
+                // Refresh content when switching
+                if (tab === 'show') this.renderShowSelector();
+                if (tab === 'calendar') this.renderCalendar();
+                if (tab === 'titles') this.renderTitles();
+                if (tab === 'factions') this.renderFactions();
+            },
+
+            startShow() {
+                const splash = document.getElementById('splashScreen');
+                const videoIntro = document.getElementById('videoIntro');
+                const introVideo = document.getElementById('introVideo');
+                splash.classList.add('hidden');
+                setTimeout(() => {
+                    videoIntro.classList.add('active');
+                    introVideo.play().catch(() => this.skipIntro());
+                    introVideo.onended = () => this.endIntro();
+                }, 800);
+            },
+
+            endIntro() {
+                const videoIntro = document.getElementById('videoIntro');
+                const introVideo = document.getElementById('introVideo');
+                const appContainer = document.getElementById('appContainer');
+                videoIntro.classList.remove('active');
+                setTimeout(() => appContainer.classList.add('visible'), 300);
+                setTimeout(() => { introVideo.pause(); introVideo.currentTime = 0; }, 800);
+            },
+
+            skipIntro() { this.endIntro(); },
+
+            playIntro() {
+                const videoIntro = document.getElementById('videoIntro');
+                const video = document.getElementById('introVideo');
+                const appContainer = document.getElementById('appContainer');
+                appContainer.classList.remove('visible');
+                setTimeout(() => {
+                    videoIntro.classList.add('active');
+                    video.play().catch(() => this.endIntro());
+                    video.onended = () => this.endIntro();
+                }, 300);
+            },
+
+            setupEventListeners() {
+                document.getElementById('userInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.sendMessage(); }
+                });
+                document.getElementById('apiKeyInput').addEventListener('input', (e) => {
+                    this.apiKey = e.target.value;
+                    this.setSetting('gemini_api_key', this.apiKey).catch(err => console.error('Failed saving API key:', err));
+                    this.checkApiKey();
+                });
+                // Escape closes roster overlay
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        const overlay = document.getElementById('rosterOverlay');
+                        if (overlay && overlay.classList.contains('active')) {
+                            this.closeRosterOverlay();
+                        }
+                    }
+                });
+            },
+
+            setupResizePanels() {
+                // Handle 1: Between sidebar and middle panel
+                const handle1 = document.getElementById('resizeHandle1');
+                const sidebar = document.getElementById('sidebarPanel');
+                
+                let isResizing1 = false;
+                let startX1 = 0;
+                let startWidth1 = 0;
+
+                handle1.addEventListener('mousedown', (e) => {
+                    isResizing1 = true;
+                    startX1 = e.clientX;
+                    startWidth1 = sidebar.offsetWidth;
+                    handle1.classList.add('resizing');
+                    document.body.style.cursor = 'col-resize';
+                    document.body.style.userSelect = 'none';
+                    e.preventDefault();
+                });
+
+                // Handle 2: Between middle panel and chat
+                const handle2 = document.getElementById('resizeHandle2');
+                const middlePanel = document.getElementById('middlePanel');
+                
+                let isResizing2 = false;
+                let startX2 = 0;
+                let startWidth2 = 0;
+
+                handle2.addEventListener('mousedown', (e) => {
+                    isResizing2 = true;
+                    startX2 = e.clientX;
+                    startWidth2 = middlePanel.offsetWidth;
+                    handle2.classList.add('resizing');
+                    document.body.style.cursor = 'col-resize';
+                    document.body.style.userSelect = 'none';
+                    e.preventDefault();
+                });
+
+                document.addEventListener('mousemove', (e) => {
+                    if (isResizing1) {
+                        const delta = e.clientX - startX1;
+                        const newWidth = Math.max(200, Math.min(500, startWidth1 + delta));
+                        sidebar.style.width = newWidth + 'px';
+                    }
+                    if (isResizing2) {
+                        const delta = e.clientX - startX2;
+                        const newWidth = Math.max(280, Math.min(600, startWidth2 + delta));
+                        middlePanel.style.width = newWidth + 'px';
+                    }
+                });
+
+                document.addEventListener('mouseup', () => {
+                    if (isResizing1) {
+                        isResizing1 = false;
+                        handle1.classList.remove('resizing');
+                        document.body.style.cursor = '';
+                        document.body.style.userSelect = '';
+                    }
+                    if (isResizing2) {
+                        isResizing2 = false;
+                        handle2.classList.remove('resizing');
+                        document.body.style.cursor = '';
+                        document.body.style.userSelect = '';
+                    }
+                });
+            },
+
+            checkApiKey() {
+                const setupDiv = document.getElementById('apiKeySetup');
+                const apiKeyInput = document.getElementById('apiKeyInput');
+                if (!this.apiKey) { setupDiv.style.display = 'block'; }
+                else { setupDiv.style.display = 'none'; apiKeyInput.value = this.apiKey; }
+            },
+
+            toggleApiKeyVisibility() {
+                const input = document.getElementById('apiKeyInput');
+                const button = event.target;
+                if (input.type === 'password') { input.type = 'text'; button.textContent = 'Hide'; }
+                else { input.type = 'password'; button.textContent = 'Show'; }
+            },
+
+            // Brand Management
+            loadBrands() {
+                const brands = this.dataCache.brands && this.dataCache.brands.length > 0
+                    ? this.dataCache.brands
+                    : this.getDefaultBrands();
+                const tabsContainer = document.getElementById('brandTabs');
+                tabsContainer.innerHTML = '';
+                brands.forEach(brand => {
+                    const tab = document.createElement('button');
+                    tab.className = 'brand-tab' + (brand === this.currentBrand ? ' active' : '');
+                    tab.textContent = brand;
+                    tab.onclick = () => this.switchBrand(brand);
+                    tabsContainer.appendChild(tab);
+                });
+            },
+
+            switchBrand(brand) {
+                this.currentBrand = brand;
+                this.loadBrands();
+                this.loadRoster(brand);
+                this.syncRosterBrandFilterButtons();
+                document.getElementById('rosterBrandName').textContent = brand.toUpperCase();
+            },
+
+            // PPV Calendar
+            getPPVs() { return this.getHistoryCollection('ppvCalendar'); },
+            savePPVs(ppvs) { return this.saveHistoryCollection('ppvCalendar', ppvs); },
+
+            renderPPVCalendar() {
+                const ppvs = this.getPPVs();
+                const container = document.getElementById('ppvList');
+                if (ppvs.length === 0) {
+                    container.innerHTML = `<button class="ppv-add-btn" onclick="app.openPPVModal()">+ Add your first PPV</button>`;
+                    return;
+                }
+                container.innerHTML = ppvs.map((ppv, i) => {
+                    const wClass = ppv.weeksAway <= 1 ? 'urgent' : ppv.weeksAway <= 3 ? 'soon' : '';
+                    return `
+                        <div class="ppv-item">
+                            <div>
+                                <div class="ppv-name">${this.escapeHtml(ppv.name)}</div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <span class="ppv-weeks ${wClass}">${ppv.weeksAway}w away</span>
+                                <button class="wl-btn" onclick="app.decrementPPV(${i})" title="One week closer">-1w</button>
+                                <button class="roster-delete-btn" onclick="app.deletePPV(${i})" title="Remove">×</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            openPPVModal() { document.getElementById('ppvModal').classList.add('active'); document.getElementById('ppvNameInput').focus(); },
+            closePPVModal() { document.getElementById('ppvModal').classList.remove('active'); },
+
+            addPPV() {
+                const name = document.getElementById('ppvNameInput').value.trim();
+                const weeks = parseInt(document.getElementById('ppvWeeksInput').value);
+                if (!name || !weeks || weeks < 1) { this.showToast('Enter a valid event name and weeks', 'error'); return; }
+                const ppvs = this.getPPVs();
+                ppvs.push({ name, weeksAway: weeks });
+                ppvs.sort((a, b) => a.weeksAway - b.weeksAway);
+                this.savePPVs(ppvs);
+                this.renderPPVCalendar();
+                this.closePPVModal();
+                document.getElementById('ppvNameInput').value = '';
+                document.getElementById('ppvWeeksInput').value = '';
+                this.showToast(`${name} added — ${weeks} weeks away`, 'success');
+            },
+
+            decrementPPV(index) {
+                const ppvs = this.getPPVs();
+                if (ppvs[index]) {
+                    ppvs[index].weeksAway = Math.max(0, ppvs[index].weeksAway - 1);
+                    this.savePPVs(ppvs);
+                    this.renderPPVCalendar();
+                }
+            },
+
+            deletePPV(index) {
+                const ppvs = this.getPPVs();
+                ppvs.splice(index, 1);
+                this.savePPVs(ppvs);
+                this.renderPPVCalendar();
+            },
+
+            // Export Booking Sheet
+            exportBookingSheet() {
+                if (!this.currentStoryline) { this.showToast('No active storyline to export', 'error'); return; }
+                const storylines = this.getStorylines();
+                const storyline = storylines.find(s => s.id === this.currentStoryline);
+                if (!storyline || storyline.messages.length === 0) { this.showToast('Storyline has no content yet', 'error'); return; }
+
+                let output = `THE GORILLA POSITION — BOOKING SHEET\n`;
+                output += `=====================================\n`;
+                output += `STORYLINE: ${storyline.title}\n`;
+                output += `BRAND: ${storyline.brand}\n`;
+                output += `INTENSITY: ${this.calculateIntensity(storyline.heat || 'Low', storyline.matchCount || 0)}/5 Stars\n`;
+                output += `EXPORTED: ${new Date().toLocaleString()}\n`;
+                output += `=====================================\n\n`;
+
+                storyline.messages.forEach((msg, i) => {
+                    if (msg.role === 'assistant') {
+                        output += `--- AI BOOKING ---\n${msg.content}\n\n`;
+                    } else {
+                        output += `--- YOUR REQUEST ---\n${msg.content}\n\n`;
+                    }
+                });
+
+                // Also include PPVs and roster
+                const ppvs = this.getPPVs();
+                if (ppvs.length > 0) {
+                    output += `=====================================\nUPCOMING PPVs:\n`;
+                    ppvs.forEach(p => output += `• ${p.name} — ${p.weeksAway} weeks away\n`);
+                    output += '\n';
+                }
+
+                const roster = this.getRoster();
+                if (roster.length > 0) {
+                    output += `=====================================\n${storyline.brand.toUpperCase()} ROSTER:\n`;
+                    roster.forEach(w => {
+                        output += `• ${w.name} (${w.alignment} / ${w.status})`;
+                        if (w.championship) output += ` — ${w.championship} CHAMPION`;
+                        output += ` [W:${w.wins||0} L:${w.losses||0}]\n`;
+                    });
+                }
+
+                const blob = new Blob([output], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `gorilla-position-${storyline.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.txt`;
+                a.click();
+                URL.revokeObjectURL(url);
+                this.showToast('Booking sheet exported!', 'success');
+            },
+
+            // Storyline filter
+            filterStorylines(brand) {
+                this.activeFilter = brand;
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.brand === brand);
+                });
+                this.renderStorylinesList();
+            },
+
+            // Storylines Management
+            createNewStoryline() {
+                const storylines = this.getStorylines();
+                const newStoryline = {
+                    id: Date.now(),
+                    title: 'New Storyline',
+                    brand: this.currentBrand,
+                    messages: [],
+                    createdAt: new Date().toISOString(),
+                    heat: 'Low',
+                    matchCount: 0
+                };
+                storylines.push(newStoryline);
+                this.saveStorylines(storylines);
+                this.currentStoryline = newStoryline.id;
+                this.renderStorylinesList();
+                this.loadMessages();
+            },
+
+            switchStoryline(storylineId) {
+                this.currentStoryline = storylineId;
+                this.renderStorylinesList();
+                this.loadMessages();
+            },
+
+            deleteStoryline(storylineId, event) {
+                event.stopPropagation();
+                if (!confirm('Delete this storyline?')) return;
+                const storylines = this.getStorylines();
+                const filtered = storylines.filter(s => s.id !== storylineId);
+                this.saveStorylines(filtered);
+                if (this.currentStoryline === storylineId) { this.currentStoryline = null; this.loadMessages(); }
+                this.renderStorylinesList();
+            },
+
+            startRenameStoryline(storylineId, event) {
+                event.stopPropagation();
+                const storylines = this.getStorylines();
+                const storyline = storylines.find(s => s.id === storylineId);
+                if (!storyline) return;
+
+                const item = event.target.closest('.storyline-item');
+                const titleDiv = item.querySelector('.storyline-title');
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'storyline-title-input';
+                input.value = storyline.title;
+
+                const finish = () => {
+                    const newTitle = input.value.trim() || storyline.title;
+                    storyline.title = newTitle;
+                    this.saveStorylines(storylines);
+                    this.renderStorylinesList();
+                };
+
+                input.addEventListener('blur', finish);
+                input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.value = storyline.title; input.blur(); } });
+
+                titleDiv.replaceWith(input);
+                input.focus(); input.select();
+            },
+
+            renderStorylinesList() {
+                const allStorylines = this.getStorylines();
+                const storylines = this.activeFilter === 'All' ? allStorylines : allStorylines.filter(s => s.brand === this.activeFilter);
+                const container = document.getElementById('storylinesList');
+
+                if (storylines.length === 0) {
+                    container.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-tertiary);font-size:13px;">${this.activeFilter === 'All' ? 'No storylines yet' : 'No ' + this.activeFilter + ' storylines'}</div>`;
+                    return;
+                }
+
+                container.innerHTML = storylines.map(storyline => {
+                    const heat = storyline.heat || 'Low';
+                    const matchCount = storyline.matchCount || 0;
+                    const intensity = this.calculateIntensity(heat, matchCount);
+                    const suggestedAction = this.getSuggestedAction(intensity, matchCount);
+                    const stars = '★'.repeat(intensity) + '☆'.repeat(5 - intensity);
+
+                    return `
+                        <div class="storyline-item ${storyline.id === this.currentStoryline ? 'active' : ''}"
+                             data-brand="${storyline.brand}"
+                             onclick="app.switchStoryline(${storyline.id})">
+                            <div class="storyline-title" ondblclick="app.startRenameStoryline(${storyline.id}, event)" title="Double-click to rename">${storyline.title}</div>
+                            <div class="storyline-meta">
+                                ${storyline.brand} • ${Math.floor(storyline.messages.length / 2)} exchanges
+                                <span class="intensity-display" title="${intensity}-Star Rivalry">${stars}</span>
+                            </div>
+                            ${matchCount > 0 ? `
+                                <div class="suggested-action">
+                                    <div class="suggested-action-label">2K Action:</div>
+                                    ${suggestedAction}
+                                </div>
+                            ` : ''}
+                            <span class="storyline-delete" onclick="app.deleteStoryline(${storyline.id}, event)">×</span>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            // Smart AI-powered storyline title generation
+            updateStorylineTitle(firstMessage) {
+                const storylines = this.getStorylines();
+                const storyline = storylines.find(s => s.id === this.currentStoryline);
+                if (!storyline || storyline.title !== 'New Storyline') return;
+
+                // Smart extraction: look for wrestler names, "vs" patterns, "feud", etc.
+                const vsMatch = firstMessage.match(/([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\s+(?:vs\.?|versus|against|and)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i);
+                if (vsMatch) {
+                    storyline.title = `${vsMatch[1]} vs ${vsMatch[2]}`;
+                    this.saveStorylines(storylines);
+                    this.renderStorylinesList();
+                    return;
+                }
+
+                // Look for "feud between X and Y"
+                const feudMatch = firstMessage.match(/between\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\s+and\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i);
+                if (feudMatch) {
+                    storyline.title = `${feudMatch[1]} vs ${feudMatch[2]}`;
+                    this.saveStorylines(storylines);
+                    this.renderStorylinesList();
+                    return;
+                }
+
+                // Check roster names mentioned
+                const roster = this.getRoster();
+                const mentionedWrestlers = roster.filter(w => firstMessage.toLowerCase().includes(w.name.toLowerCase()));
+                if (mentionedWrestlers.length >= 2) {
+                    storyline.title = `${mentionedWrestlers[0].name} vs ${mentionedWrestlers[1].name}`;
+                    this.saveStorylines(storylines);
+                    this.renderStorylinesList();
+                    return;
+                }
+                if (mentionedWrestlers.length === 1) {
+                    storyline.title = `${mentionedWrestlers[0].name} Storyline`;
+                    this.saveStorylines(storylines);
+                    this.renderStorylinesList();
+                    return;
+                }
+
+                // Fallback: truncate sensibly
+                const words = firstMessage.replace(/[^a-zA-Z0-9 ]/g, '').split(' ').slice(0, 6).join(' ');
+                storyline.title = words || firstMessage.substring(0, 40);
+                this.saveStorylines(storylines);
+                this.renderStorylinesList();
+            },
+
+            getStorylines() { return this.deepClone(this.dataCache.storylines || []); },
+            async saveStorylines(storylines) {
+                this.dataCache.storylines = this.deepClone(storylines || []);
+                this.storylines = this.deepClone(this.dataCache.storylines);
+                if (this.saveStorylinesToDb) await this.saveStorylinesToDb(this.dataCache.storylines);
+            },
+
+            loadStorylines() {
+                const storylines = this.getStorylines();
+                if (storylines.length === 0) { this.createNewStoryline(); }
+                else { this.currentStoryline = storylines[0].id; }
+            },
+
+            // Messages
+            loadMessages() {
+                const container = document.getElementById('messagesContainer');
+                container.innerHTML = '';
+
+                if (!this.currentStoryline) {
+                    container.innerHTML = `
+                        <div class="message assistant">
+                            <div class="message-header">
+                                <div class="message-avatar ai-avatar">AI</div>
+                                <div class="message-role">AI Booker</div>
+                            </div>
+                            <div class="message-content">
+                                Listen to me, pal! Welcome to The Gorilla Position. I'm your AI booker and I'm gonna make your WWE 2K25 Universe Mode the best show on the planet. Bro, just tell me who's on your roster and what kind of storylines you want, and I'll book you some HEAT!
+                            </div>
+                        </div>`;
+                    return;
+                }
+
+                const storylines = this.getStorylines();
+                const storyline = storylines.find(s => s.id === this.currentStoryline);
+
+                if (!storyline || storyline.messages.length === 0) {
+                    container.innerHTML = `
+                        <div class="message assistant">
+                            <div class="message-header">
+                                <div class="message-avatar ai-avatar">AI</div>
+                                <div class="message-role">AI Booker</div>
+                            </div>
+                            <div class="message-content">
+                                Alright bro, let's book this thing! Tell me what you need for ${this.currentBrand.toUpperCase()}.
+                            </div>
+                        </div>`;
+                    return;
+                }
+
+                storyline.messages.forEach(msg => this.displayMessage(msg.role, msg.content, false));
+            },
+
+            // ============================================
+            // PHASE 1: SHOW BUILDER
+            // ============================================
+            
+            getShows() { return this.getHistoryCollection('shows'); },
+            saveShows(shows) {
+                this.shows = this.deepClone(shows || []);
+                return this.saveHistoryCollection('shows', this.shows);
+            },
+
+            renderShowSelector() {
+                const shows = this.getShows();
+                const selector = document.getElementById('showSelector');
+                if (!selector) return;
+                
+                selector.innerHTML = '<option value="">Select a show...</option>';
+                shows.forEach(show => {
+                    const completedCount = show.segments.filter(s => s.completed).length;
+                    const label = `${show.brand} - Week ${show.weekNumber} (${completedCount}/${show.segments.length} done)`;
+                    selector.innerHTML += `<option value="${show.id}">${label}</option>`;
+                });
+                
+                if (this.currentShow) selector.value = this.currentShow;
+            },
+
+            createNewShow() {
+                const weekNum = prompt('Week number (e.g., 1, 2, 3...):');
+                if (!weekNum) return;
+                const date = prompt('Date (optional, e.g., 2025-02-18):') || new Date().toISOString().split('T')[0];
+                
+                const maxSegments = this.currentBrand === 'NXT' ? 5 : this.currentBrand === 'ECW' ? 6 : 7;
+                
+                const newShow = {
+                    id: Date.now(),
+                    brand: this.currentBrand,
+                    weekNumber: parseInt(weekNum),
+                    date: date,
+                    segments: Array(maxSegments).fill(null).map((_, i) => ({
+                        number: i + 1,
+                        type: 'match',
+                        title: '',
+                        participants: '',
+                        matchType: '',
+                        rivalryAction: '',
+                        intensity: '',
+                        notes: '',
+                        completed: false
+                    }))
+                };
+                
+                const shows = this.getShows();
+                shows.push(newShow);
+                shows.sort((a, b) => a.weekNumber - b.weekNumber || a.brand.localeCompare(b.brand));
+                this.saveShows(shows);
+                this.currentShow = newShow.id;
+                this.renderShowSelector();
+                this.loadShow();
+                this.showToast(`Created ${this.currentBrand} Week ${weekNum}`, 'success');
+            },
+
+            loadShow() {
+                const showId = document.getElementById('showSelector').value;
+                if (!showId) {
+                    document.getElementById('showBuilderContent').innerHTML = `
+                        <div class="show-empty">
+                            <p style="font-size:13px;margin-bottom:16px;">No show selected</p>
+                            <button class="show-btn show-btn-primary" onclick="app.createNewShow()">+ Create Your First Show</button>
+                        </div>`;
+                    return;
+                }
+                
+                this.currentShow = parseInt(showId);
+                this.renderShowBuilder();
+            },
+
+            renderShowBuilder() {
+                const shows = this.getShows();
+                const show = shows.find(s => s.id === this.currentShow);
+                if (!show) return;
+                
+                const container = document.getElementById('showBuilderContent');
+                const completedCount = show.segments.filter(s => s.completed).length;
+                
+                let html = `
+                    <div style="margin-bottom:16px;display:flex;gap:8px;flex-shrink:0;">
+                        <button class="show-btn show-btn-primary" onclick="app.smartGenerateShow()">Generate Show</button>
+                        <button class="show-btn" onclick="app.exportShowCard()">📄 Export Card</button>
+                        <button class="show-btn" onclick="app.exportCurrentShowAsScript()">🎬 Export Script</button>
+                        <button class="show-btn" onclick="app.deleteShow()" style="margin-left:auto;border-color:#ef4444;color:#ef4444;">🗑 Delete Show</button>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:12px;flex-shrink:0;">
+                        ${show.brand} - Week ${show.weekNumber} • ${completedCount}/${show.segments.length} segments completed
+                    </div>
+                    <div class="segments-list">
+                `;
+                
+                show.segments.forEach((seg, idx) => {
+                    html += `
+                        <div class="segment-card ${seg.type} ${seg.completed ? 'completed' : ''}">
+                            <div class="segment-header">
+                                <span class="segment-number">Segment ${seg.number}</span>
+                                <span class="segment-type-badge ${seg.type}">${seg.type.toUpperCase()}</span>
+                            </div>
+                            <input type="text" class="segment-title-input" 
+                                   value="${this.escapeHtml(seg.title)}" 
+                                   placeholder="Segment title (e.g., 'Reaper calls out Blaze')"
+                                   onchange="app.updateSegment(${idx}, 'title', this.value)">
+                            <div class="segment-details">
+                                <input type="text" style="width:100%;padding:4px 6px;background:rgba(42,42,42,0.6);border:1px solid var(--border-subtle);border-radius:3px;color:var(--text-secondary);font-size:11px;" 
+                                       value="${this.escapeHtml(seg.participants)}" 
+                                       placeholder="Participants (e.g., 'Reaper, Blaze Phoenix')"
+                                       onchange="app.updateSegment(${idx}, 'participants', this.value)">
+                                ${seg.type === 'match' ? `
+                                    <input type="text" style="width:100%;padding:4px 6px;background:rgba(42,42,42,0.6);border:1px solid var(--border-subtle);border-radius:3px;color:var(--text-secondary);font-size:11px;" 
+                                           value="${this.escapeHtml(seg.matchType)}" 
+                                           placeholder="Match type (e.g., 'Singles Match, Steel Cage')"
+                                           onchange="app.updateSegment(${idx}, 'matchType', this.value)">
+                                ` : ''}
+                                <input type="text" style="width:100%;padding:4px 6px;background:rgba(42,42,42,0.6);border:1px solid var(--border-subtle);border-radius:3px;color:var(--text-secondary);font-size:11px;" 
+                                       value="${this.escapeHtml(seg.rivalryAction)}" 
+                                       placeholder="2K Action (e.g., 'Call-Out', 'Ambush')"
+                                       onchange="app.updateSegment(${idx}, 'rivalryAction', this.value)">
+                                <textarea style="width:100%;padding:4px 6px;background:rgba(42,42,42,0.6);border:1px solid var(--border-subtle);border-radius:3px;color:var(--text-tertiary);font-size:10px;resize:vertical;min-height:30px;" 
+                                          placeholder="Notes..."
+                                          onchange="app.updateSegment(${idx}, 'notes', this.value)">${this.escapeHtml(seg.notes)}</textarea>
+                            </div>
+                            <div class="segment-actions">
+                                <button class="segment-action-btn" onclick="app.toggleSegmentType(${idx})">
+                                    ${seg.type === 'match' ? '🎤 To Promo' : '🥊 To Match'}
+                                </button>
+                                <label class="segment-checkbox">
+                                    <input type="checkbox" ${seg.completed ? 'checked' : ''} 
+                                           onchange="app.updateSegment(${idx}, 'completed', this.checked)">
+                                    Completed
+                                </label>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                container.innerHTML = html;
+            },
+
+            updateSegment(index, field, value) {
+                const shows = this.getShows();
+                const show = shows.find(s => s.id === this.currentShow);
+                if (!show) return;
+
+                if ((field === 'participants' || field === 'title') && show.segments[index].type === 'match') {
+                    const unfitNames = this.getMedicallyUnfitNamesFromText(value);
+                    if (unfitNames.length > 0) {
+                        this.showToast('SUPERSTAR IS MEDICALLY UNFIT', 'error');
+                        return;
+                    }
+                }
+
+                show.segments[index][field] = value;
+                this.saveShows(shows);
+                if (field === 'completed') this.renderShowSelector();
+            },
+
+            toggleSegmentType(index) {
+                const shows = this.getShows();
+                const show = shows.find(s => s.id === this.currentShow);
+                if (!show) return;
+                show.segments[index].type = show.segments[index].type === 'match' ? 'promo' : 'match';
+                if (show.segments[index].type === 'promo') show.segments[index].matchType = '';
+                this.saveShows(shows);
+                this.renderShowBuilder();
+            },
+
+            exportShowCard() {
+                const shows = this.getShows();
+                const show = shows.find(s => s.id === this.currentShow);
+                if (!show) return;
+                
+                let output = `${show.brand.toUpperCase()} — WEEK ${show.weekNumber} CARD\n`;
+                output += `Date: ${show.date}\n`;
+                output += `${'='.repeat(50)}\n\n`;
+                
+                show.segments.forEach(seg => {
+                    const checkbox = seg.completed ? '☑' : '☐';
+                    output += `${checkbox} Segment ${seg.number}: [${seg.type.toUpperCase()}] ${seg.title || '(TBD)'}\n`;
+                    if (seg.participants) output += `   Participants: ${seg.participants}\n`;
+                    if (seg.matchType) output += `   Match: ${seg.matchType}\n`;
+                    if (seg.rivalryAction) output += `   2K Action: ${seg.rivalryAction}\n`;
+                    if (seg.notes) output += `   Notes: ${seg.notes}\n`;
+                    output += `\n`;
+                });
+                
+                const blob = new Blob([output], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${show.brand}-Week${show.weekNumber}-Card.txt`;
+                a.click();
+                URL.revokeObjectURL(url);
+                this.showToast('Show card exported!', 'success');
+            },
+
+            deleteShow() {
+                if (!confirm('Delete this show? This cannot be undone.')) return;
+                const shows = this.getShows();
+                const filtered = shows.filter(s => s.id !== this.currentShow);
+                this.saveShows(filtered);
+                this.currentShow = null;
+                this.renderShowSelector();
+                this.loadShow();
+                this.showToast('Show deleted', 'success');
+            },
+
+            // ============================================
+            // PHASE 2: TITLES TRACKER
+            // ============================================
+            
+            getChampionships() { return this.getHistoryCollection('championships'); },
+            saveChampionships(championships) { 
+                this.championships = this.deepClone(championships || []);
+                return this.saveHistoryCollection('championships', this.championships);
+            },
+
+            renderTitles() {
+                const championships = this.getChampionships();
+                const container = document.getElementById('titlesList');
+                if (!container) return;
+                
+                if (championships.length === 0) {
+                    container.innerHTML = `
+                        <div style="padding:40px 20px;text-align:center;color:var(--text-tertiary);">
+                            <p style="font-size:13px;margin-bottom:16px;">No championships created yet</p>
+                            <button class="show-btn show-btn-primary" onclick="app.createChampionship()">+ Add Your First Title</button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = '';
+                championships.forEach(title => {
+                    const daysSince = title.currentChampion && title.reignStart 
+                        ? Math.floor((Date.now() - new Date(title.reignStart)) / (1000 * 60 * 60 * 24))
+                        : 0;
+                    
+                    html += `
+                        <div class="title-card">
+                            <div class="title-name">
+                                ${this.escapeHtml(title.name)}
+                                <span class="title-brand-badge ${title.brand.toLowerCase().replace(' ', '')}">${title.brand}</span>
+                            </div>
+                            <div class="title-current">
+                                Current: <strong>${title.currentChampion || 'Vacant'}</strong>
+                                ${title.currentChampion ? ` (${daysSince} days)` : ''}
+                            </div>
+                            <div class="title-stats">
+                                <span>Defenses: <strong>${title.defenses.length}</strong></span>
+                                <span>Reigns: <strong>${title.history.length}</strong></span>
+                            </div>
+                            <div style="display:flex;gap:6px;margin-top:8px;">
+                                <button class="segment-action-btn" onclick="app.recordTitleChange(${title.id})">👑 Title Change</button>
+                                <button class="segment-action-btn" onclick="app.addTitleDefense(${title.id})">🛡 Add Defense</button>
+                                <button class="segment-action-btn delete" onclick="app.deleteChampionship(${title.id})">🗑 Delete</button>
+                            </div>
+                            <button class="title-history-toggle" onclick="this.nextElementSibling.classList.toggle('open')">
+                                📜 View History
+                            </button>
+                            <div class="title-history">
+                                ${title.history.map(reign => `
+                                    <div class="title-history-item ${reign.end === null ? 'current' : ''}">
+                                        <strong>${reign.champion}</strong> — ${reign.days} days (${reign.defenses} ${reign.defenses === 1 ? 'defense' : 'defenses'})
+                                        ${reign.end === null ? ' ★' : ''}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = html;
+            },
+
+            createChampionship() {
+                const name = prompt('Championship name (e.g., "Universal Championship"):');
+                if (!name) return;
+                
+                const newTitle = {
+                    id: Date.now(),
+                    name: name,
+                    brand: this.currentBrand,
+                    currentChampion: null,
+                    reignStart: null,
+                    defenses: [],
+                    history: []
+                };
+                
+                const championships = this.getChampionships();
+                championships.push(newTitle);
+                this.saveChampionships(championships);
+                this.renderTitles();
+                this.showToast(`Created ${name}`, 'success');
+            },
+
+            recordTitleChange(titleId) {
+                const championships = this.getChampionships();
+                const title = championships.find(t => t.id === titleId);
+                if (!title) return;
+                
+                const roster = this.getRoster();
+                const newChamp = prompt(`New champion for ${title.name}:`);
+                if (!newChamp) return;
+                
+                const today = new Date().toISOString().split('T')[0];
+                
+                // End previous reign
+                if (title.currentChampion && title.reignStart) {
+                    const previousReignIndex = title.history.findIndex(h => h.end === null);
+                    if (previousReignIndex !== -1) {
+                        title.history[previousReignIndex].end = today;
+                        const days = Math.floor((new Date(today) - new Date(title.history[previousReignIndex].start)) / (1000*60*60*24));
+                        title.history[previousReignIndex].days = days;
+                    }
+                }
+                
+                // Start new reign
+                title.currentChampion = newChamp;
+                title.reignStart = today;
+                title.history.push({
+                    champion: newChamp,
+                    start: today,
+                    end: null,
+                    days: 0,
+                    defenses: 0
+                });
+                title.defenses = [];
+                
+                // Update roster
+                roster.forEach(w => {
+                    if (w.championship === title.name) w.championship = '';
+                    if (w.name === newChamp) w.championship = title.name;
+                });
+                this.saveRoster(this.currentBrand, roster);
+                
+                this.saveChampionships(championships);
+                this.renderTitles();
+                this.renderRosterTable(roster);
+                this.showToast(`${newChamp} wins ${title.name}!`, 'success');
+            },
+
+            addTitleDefense(titleId) {
+                const championships = this.getChampionships();
+                const title = championships.find(t => t.id === titleId);
+                if (!title || !title.currentChampion) return;
+                
+                const opponent = prompt(`${title.currentChampion} defended against:`);
+                if (!opponent) return;
+                
+                const result = prompt('Result (e.g., "Retained clean", "Retained via DQ"):') || 'Retained';
+                const date = new Date().toISOString().split('T')[0];
+                
+                title.defenses.push({ opponent, date, result });
+                
+                // Update current reign defense count
+                const currentReign = title.history.find(h => h.end === null);
+                if (currentReign) currentReign.defenses++;
+                
+                this.saveChampionships(championships);
+                this.renderTitles();
+                this.showToast(`Defense logged: ${title.currentChampion} vs ${opponent}`, 'success');
+            },
+
+            deleteChampionship(titleId) {
+                if (!confirm('Delete this championship? This cannot be undone.')) return;
+                const championships = this.getChampionships();
+                const filtered = championships.filter(t => t.id !== titleId);
+                this.saveChampionships(filtered);
+                this.renderTitles();
+                this.showToast('Championship deleted', 'success');
+            },
+
+            // ============================================
+            // PHASE 3: FACTIONS MANAGER
+            // ============================================
+            
+            getFactions() { return this.getHistoryCollection('factions'); },
+            saveFactions(factions) { 
+                this.factions = this.deepClone(factions || []);
+                return this.saveHistoryCollection('factions', this.factions);
+            },
+
+            renderFactions() {
+                const factions = this.getFactions();
+                const container = document.getElementById('factionsList');
+                if (!container) return;
+                
+                if (factions.length === 0) {
+                    container.innerHTML = `
+                        <div style="padding:40px 20px;text-align:center;color:var(--text-tertiary);">
+                            <p style="font-size:13px;margin-bottom:16px;">No factions created yet</p>
+                            <button class="show-btn show-btn-primary" onclick="app.createFaction()">+ Create Your First Faction</button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = '';
+                factions.forEach(faction => {
+                    html += `
+                        <div class="faction-card ${faction.alignment.toLowerCase()}">
+                            <div class="faction-header">
+                                <div class="faction-name">${this.escapeHtml(faction.name)}</div>
+                                <span class="faction-alignment-badge ${faction.alignment.toLowerCase()}">${faction.alignment}</span>
+                            </div>
+                            <div class="faction-leader">Leader: <strong>${faction.leader}</strong></div>
+                            <div class="faction-members">Members: ${faction.members.filter(m => m !== faction.leader).join(', ')}</div>
+                            <div class="faction-record">
+                                Record: <span class="win">${faction.wins}</span>-<span class="loss">${faction.losses}</span>
+                            </div>
+                            <div style="display:flex;gap:6px;margin-top:10px;">
+                                <button class="segment-action-btn" onclick="app.editFaction(${faction.id})">✏️ Edit</button>
+                                <button class="segment-action-btn" onclick="app.toggleFactionActive(${faction.id})">
+                                    ${faction.active ? '⏸ Deactivate' : '▶️ Activate'}
+                                </button>
+                                <button class="segment-action-btn delete" onclick="app.deleteFaction(${faction.id})">🗑 Delete</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = html;
+            },
+
+            createFaction() {
+                const name = prompt('Faction name (e.g., "The Bloodline"):');
+                if (!name) return;
+                
+                const alignment = prompt('Alignment (Face or Heel):')?.toLowerCase() === 'face' ? 'Face' : 'Heel';
+                const leader = prompt('Leader name:');
+                if (!leader) return;
+                
+                const membersInput = prompt('Other members (comma-separated):');
+                const members = [leader];
+                if (membersInput) {
+                    members.push(...membersInput.split(',').map(m => m.trim()).filter(Boolean));
+                }
+                
+                const newFaction = {
+                    id: Date.now(),
+                    name: name,
+                    brand: this.currentBrand,
+                    alignment: alignment,
+                    leader: leader,
+                    members: members,
+                    wins: 0,
+                    losses: 0,
+                    active: true
+                };
+                
+                const factions = this.getFactions();
+                factions.push(newFaction);
+                this.saveFactions(factions);
+                this.renderFactions();
+                this.showToast(`Created ${name}`, 'success');
+            },
+
+            editFaction(factionId) {
+                const factions = this.getFactions();
+                const faction = factions.find(f => f.id === factionId);
+                if (!faction) return;
+                
+                const newLeader = prompt(`Leader (current: ${faction.leader}):`, faction.leader);
+                if (newLeader) faction.leader = newLeader;
+                
+                const membersInput = prompt(`Members (comma-separated, current: ${faction.members.filter(m => m !== faction.leader).join(', ')}):`, faction.members.filter(m => m !== faction.leader).join(', '));
+                if (membersInput !== null) {
+                    faction.members = [faction.leader, ...membersInput.split(',').map(m => m.trim()).filter(Boolean)];
+                }
+                
+                this.saveFactions(factions);
+                this.renderFactions();
+                this.showToast(`Updated ${faction.name}`, 'success');
+            },
+
+            toggleFactionActive(factionId) {
+                const factions = this.getFactions();
+                const faction = factions.find(f => f.id === factionId);
+                if (!faction) return;
+                faction.active = !faction.active;
+                this.saveFactions(factions);
+                this.renderFactions();
+            },
+
+            deleteFaction(factionId) {
+                if (!confirm('Delete this faction? This cannot be undone.')) return;
+                const factions = this.getFactions();
+                const filtered = factions.filter(f => f.id !== factionId);
+                this.saveFactions(filtered);
+                this.renderFactions();
+                this.showToast('Faction deleted', 'success');
+            }
+,
+
+
+            // SETTINGS FUNCTIONS
+
+            openSettings() {
+                document.getElementById('settingsOverlay').classList.add('active');
+                this.calculateStorageUsage();
+            },
+            
+            closeSettings() {
+                document.getElementById('settingsOverlay').classList.remove('active');
+            },
+
+            changeTheme(theme) {
+                const themes = {
+                    dark: { primary: '#1e1e1e', secondary: '#252525', accent: '#4a90e2' },
+                    raw: { primary: '#1a0e0e', secondary: '#2a1515', accent: '#e53e3e' },
+                    smackdown: { primary: '#0a1929', secondary: '#152238', accent: '#3182ce' },
+                    nxt: { primary: '#1e1033', secondary: '#2d1a4d', accent: '#805ad5' },
+                    ecw: { primary: '#0f0f0f', secondary: '#1a1a1a', accent: '#9ca3af' }
+                };
+                const selectedTheme = themes[theme];
+                if (selectedTheme) {
+                    document.documentElement.style.setProperty('--bg-primary', selectedTheme.primary);
+                    document.documentElement.style.setProperty('--bg-secondary', selectedTheme.secondary);
+                    document.documentElement.style.setProperty('--accent-blue', selectedTheme.accent);
+                    this.setSetting('app_theme', theme).catch(err => console.error('Failed saving theme:', err));
+                    this.showToast(`Theme changed to ${theme}`, 'success');
+                }
+            },
+            
+            toggleVideoIntro(enabled) {
+                this.setSetting('show_video_intro', enabled).catch(err => console.error('Failed saving video intro setting:', err));
+                this.showToast(enabled ? 'Video intro enabled' : 'Video intro disabled', 'success');
+            },
+            
+            setDefaultBrand(brand) {
+                this.setSetting('default_brand', brand).catch(err => console.error('Failed saving default brand:', err));
+                this.showToast(`Default brand set to ${brand}`, 'success');
+            },
+            
+            toggleAutoSave(enabled) {
+                this.setSetting('auto_save', enabled).catch(err => console.error('Failed saving auto-save setting:', err));
+                this.showToast(enabled ? 'Auto-save enabled' : 'Auto-save disabled', 'success');
+            },
+            
+            exportAllData() {
+                const data = {
+                    version: '2.5.0',
+                    exported: new Date().toISOString(),
+                    rosters: {
+                        raw: this.getRoster('Raw'),
+                        smackdown: this.getRoster('SmackDown'),
+                        nxt: this.getRoster('NXT'),
+                        ecw: this.getRoster('ECW')
+                    },
+                    storylines: this.storylines,
+                    shows: this.shows,
+                    championships: this.championships,
+                    factions: this.factions
+                };
+                const json = JSON.stringify(data, null, 2);
+                const blob = new Blob([json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `gorilla-backup-${Date.now()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                this.showToast('Backup exported', 'success');
+            },
+            
+            importAllData() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.onchange = (e) => {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.onload = async (event) => {
+                        try {
+                            const data = JSON.parse(event.target.result);
+                            if (!data.version || !data.rosters) throw new Error('Invalid backup');
+                            if (!confirm('Import data? This will REPLACE all current data!')) return;
+                            await this.saveRoster('Raw', data.rosters.raw || []);
+                            await this.saveRoster('SmackDown', data.rosters.smackdown || []);
+                            await this.saveRoster('NXT', data.rosters.nxt || []);
+                            await this.saveRoster('ECW', data.rosters.ecw || []);
+                            await this.saveStorylines(data.storylines || []);
+                            await this.saveShows(data.shows || []);
+                            await this.saveChampionships(data.championships || []);
+                            await this.saveFactions(data.factions || []);
+                            this.showToast('Data imported! Refreshing...', 'success');
+                            setTimeout(() => location.reload(), 2000);
+                        } catch (error) {
+                            this.showToast('Import failed: Invalid file', 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+                input.click();
+            },
+            
+            clearCurrentBrandRoster() {
+                if (!confirm(`Delete ALL wrestlers from ${this.currentBrand}?`)) return;
+                this.saveRoster(this.currentBrand, []);
+                this.loadRoster(this.currentBrand);
+                this.showToast(`${this.currentBrand} roster cleared`, 'success');
+            },
+            
+            clearAllShows() {
+                if (!confirm('Delete ALL shows?')) return;
+                this.shows = [];
+                this.saveShows([]);
+                this.renderShowSelector();
+                this.showToast('All shows deleted', 'success');
+            },
+            
+            nuclearReset() {
+                const confirm1 = prompt('Type RESET to confirm:');
+                if (confirm1 !== 'RESET') return;
+                if (this.deleteDexieDatabase) {
+                    this.deleteDexieDatabase().catch(err => console.error('Failed to delete Dexie database:', err));
+                }
+                localStorage.clear();
+                this.showToast('RESET COMPLETE! Reloading...', 'success');
+                setTimeout(() => location.reload(), 2000);
+            },
+            
+            calculateStorageUsage() {
+                const cachePayload = JSON.stringify(this.dataCache);
+                let total = cachePayload.length;
+                const kb = (total / 1024).toFixed(2);
+                const mb = (total / (1024 * 1024)).toFixed(2);
+                const elem = document.getElementById('storageUsage');
+                if (elem) elem.textContent = mb > 1 ? `${mb} MB` : `${kb} KB`;
+            },
+
+
+        };
+
+        // Make app globally available IMMEDIATELY (before DOMContentLoaded)
+        window.app = app;
+
+        // Apply utils mixin
+        
+        // Apply all mixins
+        if (typeof window.applyUtilsMixin === 'function') window.applyUtilsMixin(app);
+        if (typeof window.applyMatchHistoryMixin === 'function') window.applyMatchHistoryMixin(app);
+        if (typeof window.applyInjurySystemMixin === 'function') window.applyInjurySystemMixin(app);
+        if (typeof window.applyFactionSystemMixin === 'function') window.applyFactionSystemMixin(app);
+        if (typeof window.applyMatchTypesMixin === 'function') window.applyMatchTypesMixin(app);
+        if (typeof window.applyChampionshipSystemMixin === 'function') window.applyChampionshipSystemMixin(app);
+        if (typeof window.applyStatsDashboardMixin === 'function') window.applyStatsDashboardMixin(app);
+        if (typeof window.applyTagTeamRivalryMixin === 'function') window.applyTagTeamRivalryMixin(app);
+        if (typeof window.applyDraftSystemMixin === 'function') window.applyDraftSystemMixin(app);
+
+
+        // GLOBAL WRAPPER FUNCTIONS - These work even before app.init() completes
+        function startShow() {
+            if (window.app && app.startShow) app.startShow();
+        }
+        
+        function skipIntro() {
+            if (window.app && app.skipIntro) app.skipIntro();
+        }
+        
+        function playIntro() {
+            if (window.app && app.playIntro) app.playIntro();
+        }
+        
+        function exportSheet() {
+            if (window.app && app.exportBookingSheet) app.exportBookingSheet();
+        }
+        
+        function advanceWeek() {
+            if (window.app && app.advanceWeek) app.advanceWeek();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            app.init().catch((error) => {
+                console.error('Initialization failed:', error);
+                alert('Storage initialization failed. Check console for details.');
+            });
+        });
+    </script>
+
+    <script>
+    // Global error handler - catch all unhandled errors
+    window.addEventListener('error', function(e) {
+        console.error('Global error caught:', e.error);
+        
+        // Show user-friendly message
+        const existingToast = document.querySelector('.toast.error');
+        if (existingToast) return; // Don't spam toasts
+        
+        const toast = document.createElement('div');
+        toast.className = 'toast error';
+        toast.textContent = 'Something went wrong. Your data is safe. Try refreshing the page.';
+        toast.style.cssText = 'position:fixed;top:20px;right:20px;background:#dc2626;color:white;padding:16px 24px;border-radius:8px;z-index:10000;';
+        document.body.appendChild(toast);
+        
+        setTimeout(() => toast.remove(), 5000);
+        
+        // Log to localStorage for debugging
+        try {
+            const errors = JSON.parse(localStorage.getItem('error_log') || '[]');
+            errors.push({
+                message: e.error?.message || 'Unknown error',
+                stack: e.error?.stack || '',
+                timestamp: Date.now(),
+                url: e.filename,
+                line: e.lineno
+            });
+            localStorage.setItem('error_log', JSON.stringify(errors.slice(-10)));
+        } catch (logError) {
+            console.error('Could not log error:', logError);
+        }
+    });
+    
+    // Catch unhandled promise rejections
+    window.addEventListener('unhandledrejection', function(e) {
+        console.error('Unhandled promise rejection:', e.reason);
+        
+        const existingToast = document.querySelector('.toast.error');
+        if (existingToast) return;
+        
+        const toast = document.createElement('div');
+        toast.className = 'toast error';
+        toast.textContent = 'An operation failed. Check the console for details.';
+        toast.style.cssText = 'position:fixed;top:20px;right:20px;background:#dc2626;color:white;padding:16px 24px;border-radius:8px;z-index:10000;';
+        document.body.appendChild(toast);
+        
+        setTimeout(() => toast.remove(), 5000);
+    });
+    </script>
+
+</body>
+</html>
